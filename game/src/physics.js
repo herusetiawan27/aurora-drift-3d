@@ -16,6 +16,7 @@ export function createCarState(x, z, heading) {
     offTrack: false,
     sampleIndex: 0,
     progress: 0,
+    prevWrapped: null,
     totalProgress: 0,
     lap: 1,
     nextSector: 1,
@@ -107,7 +108,22 @@ export function updateRaceProgress(car, now) {
     }
     if (sectorIndex === 0) car.armedLap = true;
   }
-  car.totalProgress = (car.lap - 1) * lapLength + wrapped;
+  // Ranking distance is signed and unwrapped: integrate the per-frame
+  // change in wrapped progress (correcting the start-line wrap) onto the
+  // placed starting value. Grid cars start a few metres behind the line,
+  // so their total begins negative and only passes zero when they actually
+  // cross — wrapping it to lapLength - x would rank a not-yet-started car
+  // ahead of cars already racing. Sector/lap logic above uses `wrapped`
+  // directly and is unaffected.
+  if (car.prevWrapped === null) {
+    car.prevWrapped = wrapped;
+  } else {
+    let delta = wrapped - car.prevWrapped;
+    if (delta < -lapLength / 2) delta += lapLength;
+    else if (delta > lapLength / 2) delta -= lapLength;
+    car.totalProgress += delta;
+    car.prevWrapped = wrapped;
+  }
   car.raceProgress = car.totalProgress;
 }
 

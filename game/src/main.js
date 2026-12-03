@@ -141,15 +141,19 @@ function resetRace() {
     const car = freshCar(0, 0, 0);
     const spot = grid[i];
     placeCarAtProgress(car, track, spot.progress, spot.lateral, 0);
+    car.raceProgress = spot.progress; // signed grid order from frame zero
     car.lapStartTime = 0;
     return createAiDriver(car, rival, (i % 3 - 1) * 1.7);
   });
   const playerSpot = grid[5];
   placeCarAtProgress(player, track, playerSpot.progress, playerSpot.lateral, 0);
+  player.raceProgress = playerSpot.progress;
   player.lapStartTime = 0;
   allCars = [player, ...drivers.map((d) => d.car)];
   raceClock = 0;
-  countdownTime = 3.4;
+  // Start at exactly 3.0 so Math.ceil shows 3-2-1 (never 4); lastBeep = 4
+  // is a "nothing beeped yet" sentinel so the 3 still gets its beep.
+  countdownTime = 3.0;
   lastBeep = 4;
   paused = false;
   hud.setPaused(false);
