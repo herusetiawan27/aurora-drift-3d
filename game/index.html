@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AURORA DRIFT 3D — Night Ice Circuit Racer</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #05070f; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: #eaf4ff; }
+  #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud-corner { position: fixed; z-index: 5; text-shadow: 0 2px 8px rgba(0,0,0,.8); pointer-events: none; }
+  #hud-race { display: none; }
+  #hud-lap { top: 14px; left: 18px; font-size: 30px; font-weight: 800; letter-spacing: 1px; }
+  #hud-pos { top: 52px; left: 18px; font-size: 20px; font-weight: 700; color: #7df0ff; }
+  #hud-racetime { top: 82px; left: 18px; font-size: 15px; color: #b9d4f2; font-variant-numeric: tabular-nums; }
+  #hud-speed { bottom: 18px; right: 22px; font-size: 52px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  #hud-speed .unit { font-size: 20px; color: #7df0ff; }
+  #hud-times { bottom: 84px; right: 22px; font-size: 14px; text-align: right; color: #b9d4f2; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  #hud-mute { bottom: 18px; left: 18px; font-size: 13px; color: #ffb3ba; }
+  #hud-warn { top: 96px; left: 50%; transform: translateX(-50%); background: rgba(8,10,20,.78); border: 1px solid #7df0ff; color: #ffe9a8; padding: 8px 22px; border-radius: 999px; font-size: 20px; font-weight: 800; letter-spacing: 2px; display: none; }
+  #hud-countdown { top: 34%; left: 50%; transform: translate(-50%,-50%); font-size: 110px; font-weight: 900; color: #aef7ff; display: none; }
+  #hud-message { top: 24%; left: 50%; transform: translateX(-50%); font-size: 34px; font-weight: 800; color: #ffe9a8; display: none; letter-spacing: 1px; }
+  .veil { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(4,6,16,.55); text-align: center; padding: 20px; }
+  #hud-title { display: flex; }
+  .veil h1 { font-size: 54px; margin: 0 0 4px; letter-spacing: 3px; color: #aef7ff; text-shadow: 0 0 24px rgba(60,220,255,.7); }
+  .veil h2 { font-size: 19px; font-weight: 600; color: #ffe9a8; margin: 0 0 18px; letter-spacing: 1px; }
+  .veil p { max-width: 560px; line-height: 1.55; color: #cfe4fb; font-size: 15px; margin: 4px 0; }
+  .veil .go { margin-top: 16px; font-size: 21px; font-weight: 800; color: #0a0f1e; background: #57f2c0; padding: 10px 30px; border-radius: 999px; }
+  #hud-finish h1 { font-size: 40px; }
+  #hud-finish table { border-collapse: collapse; font-size: 19px; margin: 8px 0; }
+  #hud-finish td, #hud-finish th { padding: 5px 18px; text-align: left; }
+  #hud-finish tr.you td { color: #57f2c0; font-weight: 800; }
+  #hud-finish .best { color: #ffe9a8; font-weight: 700; }
+  #touch-controls { position: fixed; inset: 0; z-index: 6; display: none; pointer-events: none; }
+  .touch-btn { position: absolute; pointer-events: auto; width: 74px; height: 74px; border-radius: 50%; background: rgba(20,30,55,.5); border: 2px solid rgba(150,220,255,.65); color: #eaf4ff; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .touch-btn.active { background: rgba(87,242,192,.55); }
+  .touch-btn small { font-size: 12px; letter-spacing: 1px; }
+  #btn-left { left: 16px; bottom: 96px; }
+  #btn-right { left: 106px; bottom: 96px; }
+  #btn-gas { right: 16px; bottom: 150px; background: rgba(30,90,50,.5); }
+  #btn-brake { right: 106px; bottom: 96px; background: rgba(110,30,30,.5); }
+  #btn-drift { right: 16px; bottom: 62px; width: 64px; height: 64px; }
+  #btn-start { left: 50%; transform: translateX(-50%); bottom: 34px; width: auto; height: 46px; border-radius: 999px; padding: 0 30px; font-size: 17px; }
+</style>
+</head>
+<body>
+<canvas id="game-canvas" width="1280" height="720"></canvas>
+
+<div id="hud-race">
+  <div id="hud-lap" class="hud-corner">LAP 1/3</div>
+  <div id="hud-pos" class="hud-corner">POS 6/6</div>
+  <div id="hud-racetime" class="hud-corner">0:00.000</div>
+  <div id="hud-warn" class="hud-corner">SNOW — SLOW!</div>
+  <div id="hud-speed" class="hud-corner">0<span class="unit"> km/h</span></div>
+  <div id="hud-times" class="hud-corner">LAST --:--.---<br>BEST --:--.---</div>
+</div>
+<div id="hud-countdown" class="hud-corner"></div>
+<div id="hud-message" class="hud-corner"></div>
+<div id="hud-mute" class="hud-corner"></div>
+
+<div id="hud-title" class="veil">
+  <h1>AURORA DRIFT 3D</h1>
+  <h2>NIGHT ICE CIRCUIT &middot; 3 LAPS &middot; 6 CARS</h2>
+  <p>Rip around a frozen circuit under the northern lights. Brake early for the north hairpin, hold SPACE to drift it, and stay off the deep snow — it swallows your speed.</p>
+  <p>Drive: WASD / Arrows &middot; Drift: SPACE &middot; Pause: P &middot; Restart: R &middot; Mute: M</p>
+  <div class="go">PRESS ENTER TO RACE</div>
+</div>
+
+<div id="hud-finish" class="veil">
+  <h1>FINISH</h1>
+  <div id="hud-standings"></div>
+</div>
+
+<div id="hud-pause" class="veil">
+  <h1>PAUSED</h1>
+  <p>Press P to keep racing</p>
+</div>
+
+<div id="touch-controls">
+  <div id="btn-left" class="touch-btn" data-touch="left">&#9664;</div>
+  <div id="btn-right" class="touch-btn" data-touch="right">&#9654;</div>
+  <div id="btn-gas" class="touch-btn" data-touch="gas"><small>GAS</small></div>
+  <div id="btn-brake" class="touch-btn" data-touch="brake"><small>BRAKE</small></div>
+  <div id="btn-drift" class="touch-btn" data-touch="drift"><small>DRIFT</small></div>
+  <div id="btn-start" class="touch-btn" data-touch="start">START</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
